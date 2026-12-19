@@ -3,9 +3,1226 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Teste GitHub Pages</title>
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Calendário</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #1a73e8;
+      --accent-soft: #e8f0fe;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --warn-border: #fcd34d;
+      --error-bg: #fee2e2;
+      --error-text: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 8px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .month-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 8px;
+      height: 32px;
+      padding: 0 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn:hover {
+      background: var(--surface);
+    }
+
+    .btn:active {
+      background: var(--accent-soft);
+    }
+
+    .btn-icon {
+      width: 32px;
+      padding: 0;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .btn-today {
+      color: var(--accent);
+      border-color: #c6dafc;
+      background: var(--accent-soft);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .banner {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-bottom: 8px;
+      border: 1px solid transparent;
+    }
+
+    .banner.warn {
+      display: block;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .banner.error {
+      display: block;
+      background: var(--error-bg);
+      color: var(--error-text);
+      border-color: #fca5a5;
+    }
+
+    .calendar-frame {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .dow-row {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dow {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 6px 2px;
+      text-transform: uppercase;
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    .day-cell {
+      min-height: 48px;
+      padding: 4px 2px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg);
+      position: relative;
+      min-width: 0;
+    }
+
+    .day-cell:nth-child(7n) {
+      border-right: none;
+    }
+
+    .day-cell.outside {
+      background: #fafbfc;
+    }
+
+    .day-cell.outside .day-num {
+      color: #94a3b8;
+    }
+
+    .day-cell.selected {
+      background: #eef4ff;
+      box-shadow: inset 0 0 0 2px var(--accent);
+    }
+
+    .day-num {
+      font-size: 12px;
+      font-weight: 600;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .day-cell.today .day-num {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .mobile-dots {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 3px;
+      max-width: 100%;
+      padding: 0 2px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-more {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--muted);
+      line-height: 1;
+    }
+
+    .desktop-events {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .event-pill {
+      width: 100%;
+      border: none;
+      border-left: 3px solid var(--accent);
+      border-radius: 4px;
+      padding: 2px 5px;
+      font-size: 11px;
+      line-height: 1.25;
+      color: var(--text);
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .event-pill:hover {
+      filter: brightness(0.95);
+    }
+
+    .pill-time {
+      font-weight: 700;
+      font-size: 10px;
+      opacity: 0.85;
+    }
+
+    .more-link {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 4px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .more-link:hover {
+      color: var(--text);
+    }
+
+    .mobile-agenda {
+      margin-top: 10px;
+    }
+
+    .agenda-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 0 2px;
+    }
+
+    .agenda-date {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .agenda-count {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .agenda-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .empty-state {
+      padding: 14px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+
+    .event-card {
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--bg);
+    }
+
+    .event-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .event-time {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .event-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      color: var(--text);
+    }
+
+    .event-title {
+      margin: 0 0 4px 0;
+      font-size: 14px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .event-location {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .event-desc {
+      font-size: 12.5px;
+      color: #334155;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .event-desc a {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .loading-bar {
+      height: 3px;
+      width: 100%;
+      background: transparent;
+      overflow: hidden;
+      margin-bottom: 4px;
+      border-radius: 2px;
+    }
+
+    .loading-bar.active {
+      background: #dbeafe;
+    }
+
+    .loading-bar.active::after {
+      content: "";
+      display: block;
+      height: 100%;
+      width: 40%;
+      background: var(--accent);
+      animation: slide 1s infinite ease-in-out;
+    }
+
+    @keyframes slide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(300%); }
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 100;
+      padding: 16px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (min-width: 700px) {
+      .app {
+        padding: 12px 14px;
+      }
+
+      .month-title {
+        font-size: 20px;
+      }
+
+      .legend {
+        font-size: 12px;
+        margin-bottom: 10px;
+      }
+
+      .dow {
+        font-size: 11px;
+        padding: 8px 4px;
+      }
+
+      .day-cell {
+        min-height: 98px;
+        padding: 5px;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 4px;
+      }
+
+      .day-cell:hover {
+        background: #f8fafc;
+      }
+
+      .day-cell.selected {
+        background: var(--bg);
+        box-shadow: none;
+      }
+
+      .day-num {
+        font-size: 12px;
+        width: 24px;
+        height: 24px;
+        align-self: flex-start;
+      }
+
+      .mobile-dots {
+        display: none;
+      }
+
+      .desktop-events {
+        display: flex;
+      }
+
+      .mobile-agenda {
+        display: none;
+      }
+    }
+  </style>
 </head>
 <body>
-  <h1>Site no ar!</h1>
+  <div class="app">
+    <div class="header">
+      <h1 class="month-title" id="monthTitle">Carregando...</h1>
+      <div class="controls">
+        <button class="btn btn-icon" id="prevBtn" aria-label="Mês anterior" title="Mês anterior">&#8249;</button>
+        <button class="btn btn-today" id="todayBtn">Hoje</button>
+        <button class="btn btn-icon" id="nextBtn" aria-label="Próximo mês" title="Próximo mês">&#8250;</button>
+        <button class="btn btn-icon" id="refreshBtn" aria-label="Atualizar agendas" title="Atualizar agendas">&#8635;</button>
+      </div>
+    </div>
+
+    <div class="legend" id="legend"></div>
+    <div class="loading-bar" id="loadingBar"></div>
+    <div class="banner" id="banner"></div>
+
+    <div class="calendar-frame">
+      <div class="dow-row">
+        <div class="dow">Dom</div>
+        <div class="dow">Seg</div>
+        <div class="dow">Ter</div>
+        <div class="dow">Qua</div>
+        <div class="dow">Qui</div>
+        <div class="dow">Sex</div>
+        <div class="dow">Sáb</div>
+      </div>
+      <div class="days-grid" id="daysGrid"></div>
+    </div>
+
+    <section class="mobile-agenda" aria-live="polite">
+      <div class="agenda-header">
+        <h2 class="agenda-date" id="agendaDate"></h2>
+        <span class="agenda-count" id="agendaCount"></span>
+      </div>
+      <div class="agenda-list" id="agendaList"></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Detalhes</h2>
+        <button class="btn btn-icon" id="modalCloseBtn" aria-label="Fechar">&#10005;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO — Edite apenas este bloco
+    // =========================================================================
+    const API_KEY = 'COLE_SUA_CHAVE_API_AQUI';
+    const TIME_ZONE = 'America/Sao_Paulo';
+
+    // Troque "name" pelos nomes reais que deseja mostrar na legenda.
+    // Para remover feriados, apague todo o terceiro bloco { ... }.
+    const CALENDARS = [
+      {
+        name: 'Agenda 1',
+        color: '#039be5',
+        id: 'c9a04a838fe0ff9b689eba2384f025f07285aba5f4b4d79086bed171931af594@group.calendar.google.com'
+      },
+      {
+        name: 'Agenda 2',
+        color: '#c0ca33',
+        id: 'd889a33a45bcb88912c5e31af6d6fce7d2047743397edacbef949b1b190c4e2b@group.calendar.google.com'
+      },
+      {
+        name: 'Feriados no Brasil',
+        color: '#0b8043',
+        id: 'pt.brazilian#holiday@group.v.calendar.google.com'
+      }
+    ];
+    // =========================================================================
+
+    const brDatePartsFmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: TIME_ZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    });
+
+    const brTimeFmt = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: TIME_ZONE,
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    });
+
+    const monthTitleFmt = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: TIME_ZONE,
+      month: 'long',
+      year: 'numeric'
+    });
+
+    const longDateFmt = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: TIME_ZONE,
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long'
+    });
+
+    const shortDateFmt = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: TIME_ZONE,
+      day: '2-digit',
+      month: '2-digit'
+    });
+
+    function getBrazilDateKey(date) {
+      const parts = brDatePartsFmt.formatToParts(date);
+      const y = parts.find(p => p.type === 'year').value;
+      const m = parts.find(p => p.type === 'month').value;
+      const d = parts.find(p => p.type === 'day').value;
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatBrazilTime(date) {
+      return brTimeFmt.format(date).replace(/^24:/, '00:');
+    }
+
+    function makeKey(y, m, d) {
+      return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function addDaysToKey(key, delta) {
+      const [y, m, d] = key.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + delta));
+      return makeKey(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate());
+    }
+
+    function keyToNoonDate(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+    }
+
+    function capitalize(str) {
+      return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = (hex || '').replace('#', '');
+      if (clean.length !== 6) return `rgba(26, 115, 232, ${alpha})`;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function isDesktop() {
+      return window.matchMedia('(min-width: 700px)').matches;
+    }
+
+    function appendTextWithLinks(parent, text) {
+      const urlRegex = /(https?:\/\/[^\s<]+)/g;
+      let lastIndex = 0;
+      let match;
+      while ((match = urlRegex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+          parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+        }
+        const url = match[1];
+        const a = document.createElement('a');
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = url;
+        parent.appendChild(a);
+        lastIndex = match.index + url.length;
+      }
+      if (lastIndex < text.length) {
+        parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+      }
+    }
+
+    function renderSafeDescription(container, raw) {
+      if (!raw) return;
+      const doc = new DOMParser().parseFromString(raw, 'text/html');
+
+      function walk(node, target) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          appendTextWithLinks(target, node.textContent);
+          return;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+        const tag = node.tagName.toUpperCase();
+        if (tag === 'SCRIPT' || tag === 'STYLE') return;
+        if (tag === 'BR') {
+          target.appendChild(document.createElement('br'));
+          return;
+        }
+        if (tag === 'A') {
+          const href = (node.getAttribute('href') || '').trim();
+          if (href.startsWith('https://') || href.startsWith('http://')) {
+            const a = document.createElement('a');
+            a.href = href;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            node.childNodes.forEach(child => walk(child, a));
+            target.appendChild(a);
+            return;
+          }
+        }
+        if (tag === 'STRONG' || tag === 'B' || tag === 'EM' || tag === 'I' || tag === 'U') {
+          const el = document.createElement(tag.toLowerCase());
+          node.childNodes.forEach(child => walk(child, el));
+          target.appendChild(el);
+          return;
+        }
+        if (tag === 'P' || tag === 'DIV' || tag === 'LI') {
+          node.childNodes.forEach(child => walk(child, target));
+          target.appendChild(document.createElement('br'));
+          return;
+        }
+        node.childNodes.forEach(child => walk(child, target));
+      }
+
+      doc.body.childNodes.forEach(child => walk(child, container));
+    }
+
+    function buildEventCard(ev) {
+      const card = document.createElement('div');
+      card.className = 'event-card';
+      card.style.borderLeftColor = ev.color;
+
+      const meta = document.createElement('div');
+      meta.className = 'event-meta';
+
+      const timeEl = document.createElement('span');
+      timeEl.className = 'event-time';
+      timeEl.textContent = ev.timeLabel;
+      meta.appendChild(timeEl);
+
+      const badge = document.createElement('span');
+      badge.className = 'event-badge';
+      badge.textContent = ev.calendarName;
+      badge.style.background = hexToRgba(ev.color, 0.22);
+      meta.appendChild(badge);
+
+      card.appendChild(meta);
+
+      const title = document.createElement('h3');
+      title.className = 'event-title';
+      title.textContent = ev.title;
+      card.appendChild(title);
+
+      if (ev.location) {
+        const loc = document.createElement('div');
+        loc.className = 'event-location';
+        loc.textContent = `Local: ${ev.location}`;
+        card.appendChild(loc);
+      }
+
+      if (ev.description) {
+        const desc = document.createElement('div');
+        desc.className = 'event-desc';
+        renderSafeDescription(desc, ev.description);
+        card.appendChild(desc);
+      }
+
+      return card;
+    }
+
+    const todayKey = getBrazilDateKey(new Date());
+    const [todayY, todayM] = todayKey.split('-').map(Number);
+    let viewYear = todayY;
+    let viewMonth = todayM - 1;
+    let selectedDateKey = todayKey;
+    const monthCache = {};
+
+    const monthTitleEl = document.getElementById('monthTitle');
+    const legendEl = document.getElementById('legend');
+    const loadingBarEl = document.getElementById('loadingBar');
+    const bannerEl = document.getElementById('banner');
+    const daysGridEl = document.getElementById('daysGrid');
+    const agendaDateEl = document.getElementById('agendaDate');
+    const agendaCountEl = document.getElementById('agendaCount');
+    const agendaListEl = document.getElementById('agendaList');
+    const modalBackdropEl = document.getElementById('modalBackdrop');
+    const modalTitleEl = document.getElementById('modalTitle');
+    const modalBodyEl = document.getElementById('modalBody');
+
+    function setBanner(type, message) {
+      bannerEl.className = type ? `banner ${type}` : 'banner';
+      bannerEl.textContent = message || '';
+    }
+
+    function renderLegend() {
+      legendEl.innerHTML = '';
+      CALENDARS.forEach(cal => {
+        const item = document.createElement('span');
+        item.className = 'legend-item';
+
+        const dot = document.createElement('span');
+        dot.className = 'legend-dot';
+        dot.style.background = cal.color;
+
+        const label = document.createElement('span');
+        label.textContent = cal.name;
+
+        item.appendChild(dot);
+        item.appendChild(label);
+        legendEl.appendChild(item);
+      });
+    }
+
+    function getVisibleGridDays(year, month) {
+      const firstOfMonth = new Date(Date.UTC(year, month, 1));
+      const startDow = firstOfMonth.getUTCDay();
+      const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      const totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
+
+      const cells = [];
+      for (let i = 0; i < totalCells; i++) {
+        const dt = new Date(Date.UTC(year, month, 1 - startDow + i));
+        const y = dt.getUTCFullYear();
+        const m = dt.getUTCMonth();
+        const d = dt.getUTCDate();
+        cells.push({
+          key: makeKey(y, m, d),
+          dayNum: d,
+          inMonth: y === year && m === month
+        });
+      }
+      return cells;
+    }
+
+    async function fetchCalendarEvents(cal, timeMinIso, timeMaxIso) {
+      const base = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal.id)}/events`;
+      const items = [];
+      let pageToken = '';
+
+      do {
+        const params = new URLSearchParams({
+          key: API_KEY,
+          singleEvents: 'true',
+          orderBy: 'startTime',
+          timeMin: timeMinIso,
+          timeMax: timeMaxIso,
+          maxResults: '2500'
+        });
+        if (pageToken) params.set('pageToken', pageToken);
+
+        const res = await fetch(`${base}?${params.toString()}`, { cache: 'no-store' });
+        if (!res.ok) {
+          let detail = '';
+          try {
+            const errJson = await res.json();
+            detail = errJson?.error?.message || '';
+          } catch (_) {}
+          throw new Error(`${cal.name} (erro ${res.status}${detail ? ': ' + detail : ''})`);
+        }
+
+        const data = await res.json();
+        if (Array.isArray(data.items)) items.push(...data.items);
+        pageToken = data.nextPageToken || '';
+      } while (pageToken);
+
+      return { cal, items };
+    }
+
+    function addEventToMap(byDate, cal, ev) {
+      if (!ev || ev.status === 'cancelled' || !ev.start) return;
+
+      const title = ev.summary || '(Sem título)';
+      const location = ev.location || '';
+      const description = ev.description || '';
+
+      if (ev.start.date) {
+        const startKey = ev.start.date;
+        const endExcl = (ev.end && ev.end.date) ? ev.end.date : addDaysToKey(startKey, 1);
+        const lastKey = addDaysToKey(endExcl, -1);
+        const isMulti = lastKey > startKey;
+        const timeLabel = isMulti
+          ? `Dia inteiro (${shortDateFmt.format(keyToNoonDate(startKey))} – ${shortDateFmt.format(keyToNoonDate(lastKey))})`
+          : 'Dia inteiro';
+
+        let cur = startKey;
+        let guard = 0;
+        while (cur < endExcl && guard < 366) {
+          if (byDate[cur]) {
+            byDate[cur].push({
+              title,
+              location,
+              description,
+              calendarName: cal.name,
+              color: cal.color,
+              timeLabel,
+              pillTime: '',
+              sortKey: 0
+            });
+          }
+          cur = addDaysToKey(cur, 1);
+          guard++;
+        }
+        return;
+      }
+
+      if (ev.start.dateTime) {
+        const startDate = new Date(ev.start.dateTime);
+        const endDate = (ev.end && ev.end.dateTime) ? new Date(ev.end.dateTime) : startDate;
+        const startKey = getBrazilDateKey(startDate);
+        const endAdj = new Date(Math.max(startDate.getTime(), endDate.getTime() - 1));
+        const endKey = getBrazilDateKey(endAdj);
+        const isMulti = endKey > startKey;
+
+        let cur = startKey;
+        let guard = 0;
+        while (cur <= endKey && guard < 366) {
+          if (byDate[cur]) {
+            let timeLabel;
+            let pillTime = '';
+            let sortKey;
+
+            if (!isMulti) {
+              const s = formatBrazilTime(startDate);
+              const e = formatBrazilTime(endDate);
+              timeLabel = endDate > startDate ? `${s} – ${e}` : s;
+              pillTime = `${s} `;
+              sortKey = startDate.getTime();
+            } else if (cur === startKey) {
+              const s = formatBrazilTime(startDate);
+              timeLabel = `A partir das ${s} (até ${shortDateFmt.format(keyToNoonDate(endKey))})`;
+              pillTime = `${s} `;
+              sortKey = startDate.getTime();
+            } else if (cur === endKey) {
+              timeLabel = `Até ${formatBrazilTime(endDate)} (desde ${shortDateFmt.format(keyToNoonDate(startKey))})`;
+              sortKey = 1;
+            } else {
+              timeLabel = `Dia inteiro (${shortDateFmt.format(keyToNoonDate(startKey))} – ${shortDateFmt.format(keyToNoonDate(endKey))})`;
+              sortKey = 1;
+            }
+
+            byDate[cur].push({
+              title,
+              location,
+              description,
+              calendarName: cal.name,
+              color: cal.color,
+              timeLabel,
+              pillTime,
+              sortKey
+            });
+          }
+          cur = addDaysToKey(cur, 1);
+          guard++;
+        }
+      }
+    }
+
+    function openModal(title, cards) {
+      modalTitleEl.textContent = title;
+      modalBodyEl.innerHTML = '';
+      if (!cards.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'Nenhum compromisso neste dia.';
+        modalBodyEl.appendChild(empty);
+      } else {
+        cards.forEach(ev => modalBodyEl.appendChild(buildEventCard(ev)));
+      }
+      modalBackdropEl.classList.add('open');
+    }
+
+    function closeModal() {
+      modalBackdropEl.classList.remove('open');
+    }
+
+    function renderMobileAgenda(byDate) {
+      const dateLabel = capitalize(longDateFmt.format(keyToNoonDate(selectedDateKey)));
+      const events = byDate[selectedDateKey] || [];
+      agendaDateEl.textContent = dateLabel;
+      agendaCountEl.textContent = events.length === 1 ? '1 evento' : `${events.length} eventos`;
+
+      agendaListEl.innerHTML = '';
+      if (!events.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'Nenhum compromisso neste dia.';
+        agendaListEl.appendChild(empty);
+        return;
+      }
+      events.forEach(ev => agendaListEl.appendChild(buildEventCard(ev)));
+    }
+
+    function renderGrid(cells, byDate) {
+      daysGridEl.innerHTML = '';
+
+      cells.forEach(cell => {
+        const dayEvents = byDate[cell.key] || [];
+        const el = document.createElement('div');
+        el.className = 'day-cell';
+        if (!cell.inMonth) el.classList.add('outside');
+        if (cell.key === todayKey) el.classList.add('today');
+        if (cell.key === selectedDateKey) el.classList.add('selected');
+
+        const num = document.createElement('span');
+        num.className = 'day-num';
+        num.textContent = String(cell.dayNum);
+        el.appendChild(num);
+
+        if (dayEvents.length > 0) {
+          const dotsWrap = document.createElement('div');
+          dotsWrap.className = 'mobile-dots';
+          const maxDots = 4;
+          dayEvents.slice(0, maxDots).forEach(ev => {
+            const dot = document.createElement('span');
+            dot.className = 'dot';
+            dot.style.background = ev.color;
+            dotsWrap.appendChild(dot);
+          });
+          if (dayEvents.length > maxDots) {
+            const more = document.createElement('span');
+            more.className = 'dot-more';
+            more.textContent = `+${dayEvents.length - maxDots}`;
+            dotsWrap.appendChild(more);
+          }
+          el.appendChild(dotsWrap);
+        }
+
+        const desktopWrap = document.createElement('div');
+        desktopWrap.className = 'desktop-events';
+        const maxPills = 3;
+
+        dayEvents.slice(0, maxPills).forEach(ev => {
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'event-pill';
+          pill.style.borderLeftColor = ev.color;
+          pill.style.background = hexToRgba(ev.color, 0.16);
+          pill.title = `${ev.timeLabel} — ${ev.title}`;
+
+          if (ev.pillTime) {
+            const t = document.createElement('span');
+            t.className = 'pill-time';
+            t.textContent = ev.pillTime;
+            pill.appendChild(t);
+          }
+          pill.appendChild(document.createTextNode(ev.title));
+
+          pill.addEventListener('click', e => {
+            e.stopPropagation();
+            const label = capitalize(longDateFmt.format(keyToNoonDate(cell.key)));
+            openModal(label, [ev]);
+          });
+          desktopWrap.appendChild(pill);
+        });
+
+        if (dayEvents.length > maxPills) {
+          const moreBtn = document.createElement('button');
+          moreBtn.type = 'button';
+          moreBtn.className = 'more-link';
+          moreBtn.textContent = `+${dayEvents.length - maxPills} mais`;
+          moreBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            const label = capitalize(longDateFmt.format(keyToNoonDate(cell.key)));
+            openModal(label, dayEvents);
+          });
+          desktopWrap.appendChild(moreBtn);
+        }
+
+        el.appendChild(desktopWrap);
+
+        el.addEventListener('click', () => {
+          selectedDateKey = cell.key;
+          if (isDesktop()) {
+            const label = capitalize(longDateFmt.format(keyToNoonDate(cell.key)));
+            openModal(label, dayEvents);
+          } else {
+            renderGrid(cells, byDate);
+            renderMobileAgenda(byDate);
+          }
+        });
+
+        daysGridEl.appendChild(el);
+      });
+    }
+
+    async function loadAndRender(forceRefresh = false) {
+      const monthKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`;
+      monthTitleEl.textContent = capitalize(monthTitleFmt.format(new Date(Date.UTC(viewYear, viewMonth, 15, 12, 0, 0))));
+
+      const cells = getVisibleGridDays(viewYear, viewMonth);
+      const emptyByDate = {};
+      cells.forEach(c => { emptyByDate[c.key] = []; });
+
+      if (!API_KEY || API_KEY === 'COLE_SUA_CHAVE_API_AQUI') {
+        setBanner('error', 'Cole sua chave da Google Calendar API na variável API_KEY no arquivo index.html.');
+        renderGrid(cells, emptyByDate);
+        renderMobileAgenda(emptyByDate);
+        return;
+      }
+
+      if (forceRefresh) delete monthCache[monthKey];
+
+      if (monthCache[monthKey]) {
+        const cached = monthCache[monthKey];
+        setBanner(cached.warnings.length ? 'warn' : '', cached.warnings.join(' '));
+        renderGrid(cells, cached.byDate);
+        renderMobileAgenda(cached.byDate);
+        return;
+      }
+
+      setBanner('', '');
+      loadingBarEl.classList.add('active');
+      renderGrid(cells, emptyByDate);
+
+      const minKey = addDaysToKey(cells[0].key, -1);
+      const maxKey = addDaysToKey(cells[cells.length - 1].key, 2);
+      const timeMinIso = `${minKey}T00:00:00Z`;
+      const timeMaxIso = `${maxKey}T00:00:00Z`;
+
+      const results = await Promise.allSettled(
+        CALENDARS.map(cal => fetchCalendarEvents(cal, timeMinIso, timeMaxIso))
+      );
+
+      const byDate = {};
+      cells.forEach(c => { byDate[c.key] = []; });
+      const failed = [];
+
+      results.forEach((res, idx) => {
+        if (res.status === 'fulfilled') {
+          res.value.items.forEach(ev => addEventToMap(byDate, res.value.cal, ev));
+        } else {
+          failed.push(res.reason?.message || CALENDARS[idx].name);
+        }
+      });
+
+      Object.keys(byDate).forEach(k => {
+        byDate[k].sort((a, b) => a.sortKey - b.sortKey || a.title.localeCompare(b.title, 'pt-BR'));
+      });
+
+      const warnings = failed.length
+        ? [`Não foi possível carregar: ${failed.join(' | ')}. Confira se a agenda está pública e se a chave está restrita ao endereço do GitHub Pages.`]
+        : [];
+
+      monthCache[monthKey] = { byDate, warnings };
+      loadingBarEl.classList.remove('active');
+      setBanner(warnings.length ? 'warn' : '', warnings.join(' '));
+      renderGrid(cells, byDate);
+      renderMobileAgenda(byDate);
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      viewMonth--;
+      if (viewMonth < 0) {
+        viewMonth = 11;
+        viewYear--;
+      }
+      selectedDateKey = (viewYear === todayY && viewMonth === todayM - 1)
+        ? todayKey
+        : makeKey(viewYear, viewMonth, 1);
+      loadAndRender();
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      viewMonth++;
+      if (viewMonth > 11) {
+        viewMonth = 0;
+        viewYear++;
+      }
+      selectedDateKey = (viewYear === todayY && viewMonth === todayM - 1)
+        ? todayKey
+        : makeKey(viewYear, viewMonth, 1);
+      loadAndRender();
+    });
+
+    document.getElementById('todayBtn').addEventListener('click', () => {
+      viewYear = todayY;
+      viewMonth = todayM - 1;
+      selectedDateKey = todayKey;
+      loadAndRender();
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      loadAndRender(true);
+    });
+
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    modalBackdropEl.addEventListener('click', e => {
+      if (e.target === modalBackdropEl) closeModal();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    renderLegend();
+    loadAndRender();
+  </script>
 </body>
 </html>
